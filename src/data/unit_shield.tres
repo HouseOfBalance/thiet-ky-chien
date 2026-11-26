@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"shield"
+display_name = "Bộ Binh Khiên"
+short_code = "KHIÊN"
+role = 0
+squad_size = 8
+formation_spacing = 28.0
+max_hp = 150.0
+move_speed = 82.0
+unit_radius = 14.0
+attack_damage = 13.0
+attack_range = 32.0
+attack_interval = 1.05
+aggro_radius = 200.0
+is_ranged = false
+arrow_damage_reduction = 0.45
+melee_damage_reduction = 0.08
+has_charge = false
+vs_shield_mult = 1.0
+vs_spear_mult = 1.35
+vs_archer_mult = 1.45
+vs_cavalry_mult = 0.85

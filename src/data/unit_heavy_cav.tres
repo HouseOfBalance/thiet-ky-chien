@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"heavy_cav"
+display_name = "Thiết Kỵ Nặng"
+short_code = "TKỴ"
+role = 6
+required_age = 3
+cost_rations = 140
+cost_gold = 175
+squad_size = 4
+formation_spacing = 40.0
+max_hp = 330.0
+move_speed = 116.0
+unit_radius = 18.0
+attack_damage = 28.0
+attack_range = 38.0
+attack_interval = 1.15
+aggro_radius = 240.0
+is_ranged = false
+knockback_distance = 30.0
+vs_building_mult = 1.25
+arrow_damage_reduction = 0.35
+melee_damage_reduction = 0.25
+has_charge = true
+charge_windup_time = 1.45
+charge_speed_bonus = 1.35
+charge_damage_mult = 1.75
+charge_cooldown_time = 5.5
+vs_shield_mult = 1.55
+vs_spear_mult = 0.65
+vs_archer_mult = 1.75
+vs_cavalry_mult = 1.35
+vs_crossbow_mult = 1.40
+vs_mystic_mult = 1.80
+vs_heavy_cav_mult = 1.0
+vs_siege_mult = 2.10

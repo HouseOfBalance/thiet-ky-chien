@@ -1,0 +1,18 @@
+# Reference repositories & AI scratch
+_refs/
+
+# Godot 4+ specific ignores
+.godot/
+*.tmp
+*.translation
+
+# Android / Mobile build artifacts
+build/
+android/build/
+*.apk
+*.aab
+*.keystore
+
+# OS & Editor ignores
+.DS_Store
+Thumbs.db

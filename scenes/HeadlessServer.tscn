@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/network/headless_match_server.gd" id="1"]
+
+[node name="HeadlessServer" type="Node"]
+script = ExtResource("1")
+auto_listen_on_ready = true
+listen_port = 9095

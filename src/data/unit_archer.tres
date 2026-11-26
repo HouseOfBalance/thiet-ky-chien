@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"archer"
+display_name = "Cung Thủ"
+short_code = "CUNG"
+role = 2
+squad_size = 8
+formation_spacing = 32.0
+max_hp = 78.0
+move_speed = 88.0
+unit_radius = 12.5
+attack_damage = 12.0
+attack_range = 250.0
+attack_interval = 1.30
+aggro_radius = 290.0
+is_ranged = true
+projectile_speed = 390.0
+projectile_arc_height = 72.0
+projectile_hit_radius = 17.0
+arrow_damage_reduction = 0.0
+melee_damage_reduction = 0.0
+has_charge = false
+vs_shield_mult = 0.90
+vs_spear_mult = 1.65
+vs_archer_mult = 1.0
+vs_cavalry_mult = 0.95

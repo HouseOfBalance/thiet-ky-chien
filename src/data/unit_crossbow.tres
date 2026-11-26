@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"crossbow"
+display_name = "Nỏ Thủ Xuyên Giáp"
+short_code = "NỎ"
+role = 4
+required_age = 2
+cost_rations = 90
+cost_gold = 95
+squad_size = 6
+formation_spacing = 30.0
+max_hp = 88.0
+move_speed = 78.0
+unit_radius = 13.0
+attack_damage = 20.0
+attack_range = 205.0
+attack_interval = 1.65
+aggro_radius = 250.0
+is_ranged = true
+projectile_speed = 480.0
+projectile_arc_height = 24.0
+projectile_hit_radius = 16.0
+arrow_damage_reduction = 0.0
+melee_damage_reduction = 0.0
+has_charge = false
+vs_shield_mult = 2.0
+vs_spear_mult = 1.15
+vs_archer_mult = 0.9
+vs_cavalry_mult = 1.1
+vs_crossbow_mult = 1.0
+vs_mystic_mult = 1.25
+vs_heavy_cav_mult = 2.0
+vs_siege_mult = 0.8

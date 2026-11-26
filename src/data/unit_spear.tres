@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"spear"
+display_name = "Giáo Binh Dài"
+short_code = "GIÁO"
+role = 1
+squad_size = 10
+formation_spacing = 26.0
+max_hp = 100.0
+move_speed = 86.0
+unit_radius = 13.0
+attack_damage = 11.0
+attack_range = 44.0
+attack_interval = 1.15
+aggro_radius = 210.0
+is_ranged = false
+arrow_damage_reduction = 0.0
+melee_damage_reduction = 0.0
+has_charge = false
+vs_shield_mult = 0.85
+vs_spear_mult = 1.0
+vs_archer_mult = 1.10
+vs_cavalry_mult = 2.50

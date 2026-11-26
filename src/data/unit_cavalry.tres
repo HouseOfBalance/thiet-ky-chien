@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"cavalry"
+display_name = "Kỵ Binh Đột Kích"
+short_code = "KỴ"
+role = 3
+squad_size = 5
+formation_spacing = 38.0
+max_hp = 175.0
+move_speed = 138.0
+unit_radius = 17.0
+attack_damage = 17.0
+attack_range = 36.0
+attack_interval = 1.0
+aggro_radius = 250.0
+is_ranged = false
+arrow_damage_reduction = 0.10
+melee_damage_reduction = 0.05
+has_charge = true
+charge_windup_time = 1.35
+charge_speed_bonus = 1.38
+charge_damage_mult = 1.80
+charge_cooldown_time = 5.0
+vs_shield_mult = 1.20
+vs_spear_mult = 0.70
+vs_archer_mult = 1.85
+vs_cavalry_mult = 1.0

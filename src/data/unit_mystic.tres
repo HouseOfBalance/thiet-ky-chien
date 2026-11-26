@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"mystic"
+display_name = "Tu Sĩ Cổ Ngữ"
+short_code = "TUSĨ"
+role = 5
+required_age = 2
+cost_rations = 60
+cost_gold = 115
+squad_size = 3
+formation_spacing = 34.0
+max_hp = 112.0
+move_speed = 80.0
+unit_radius = 13.5
+attack_damage = 10.0
+attack_range = 185.0
+min_attack_range = 0.0
+attack_interval = 1.45
+aggro_radius = 230.0
+is_ranged = true
+projectile_speed = 340.0
+projectile_arc_height = 32.0
+projectile_hit_radius = 18.0
+aoe_radius = 0.0
+heal_per_sec = 11.0
+applies_slow = true
+knockback_distance = 0.0
+vs_building_mult = 1.0
+arrow_damage_reduction = 0.0
+melee_damage_reduction = 0.0
+has_charge = false
+vs_shield_mult = 1.25
+vs_spear_mult = 1.15
+vs_archer_mult = 0.85
+vs_cavalry_mult = 0.90
+vs_crossbow_mult = 1.0
+vs_mystic_mult = 1.0
+vs_heavy_cav_mult = 1.30
+vs_siege_mult = 0.70

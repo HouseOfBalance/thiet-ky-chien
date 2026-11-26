@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="UnitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/data/unit_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+unit_key = &"siege"
+display_name = "Máy Bắn Đá"
+short_code = "PHÁO"
+role = 7
+required_age = 3
+cost_rations = 160
+cost_gold = 200
+squad_size = 2
+formation_spacing = 52.0
+max_hp = 380.0
+move_speed = 54.0
+unit_radius = 20.0
+attack_damage = 52.0
+attack_range = 340.0
+min_attack_range = 90.0
+attack_interval = 3.4
+aggro_radius = 360.0
+is_ranged = true
+projectile_speed = 290.0
+projectile_arc_height = 115.0
+projectile_hit_radius = 26.0
+aoe_radius = 65.0
+heal_per_sec = 0.0
+applies_slow = false
+knockback_distance = 0.0
+vs_building_mult = 3.0
+arrow_damage_reduction = 0.40
+melee_damage_reduction = 0.0
+has_charge = false
+vs_shield_mult = 1.35
+vs_spear_mult = 1.50
+vs_archer_mult = 1.75
+vs_cavalry_mult = 0.75
+vs_crossbow_mult = 1.75
+vs_mystic_mult = 1.60
+vs_heavy_cav_mult = 0.85
+vs_siege_mult = 1.20
