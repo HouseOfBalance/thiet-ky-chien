@@ -3,9 +3,17 @@
 **Thiết Kỳ Chiến (`com.ironbanner.rts`)** là tựa game **2D Mobile RTS đấu trí 1v1 Online & Offline** xây dựng trên **Godot 4.4 (`gl_compatibility`)**, lấy cảm hứng từ tinh thần chiến thuật & khắc chế binh chủng của *Age of Empires (Đế Chế)* nhưng tinh gọn hoàn toàn cho màn hình cảm ứng điện thoại (trận đấu 5–10 phút, 60 FPS mát máy trên Android tầm trung/giá rẻ).
 
 ## 📲 Tải Ngay Bản Cài Đặt Android (`.apk`)
-- **Tải trực tiếp APK (v1.0.0 — 52.3 MB, `arm64-v8a` + `armeabi-v7a`):**  
-  👉 **[ThietKyChien_debug.apk (GitHub Release v1.0.0)](https://github.com/HouseOfBalance/thiet-ky-chien/releases/download/v1.0.0/ThietKyChien_debug.apk)**
+- **Tải trực tiếp APK mới nhất (v1.1.0 — Hỗ trợ Phát Wi-Fi Hotspot chơi chung 2 điện thoại không cần máy tính!):**  
+  👉 **[ThietKyChien_debug.apk (GitHub Release v1.1.0)](https://github.com/HouseOfBalance/thiet-ky-chien/releases/download/v1.1.0/ThietKyChien_debug.apk)**
 - **Trang Releases:** https://github.com/HouseOfBalance/thiet-ky-chien/releases
+
+---
+
+## 📡 Cách Chơi Chung 2 Điện Thoại Qua Phát Wi-Fi Hotspot (Không Cần PC / Không Tốn 4G)
+1. **Máy 1 (Chủ phòng — người phát mạng):** Bật **Điểm phát sóng di động (Hotspot)** → Mở game → Chọn Tướng → Bấm thẳng **`📡 TẠO PHÒNG (CHỦ)`** (để trống ô IP). Máy 1 tự động dựng Server 12Hz nội bộ và hiện IP Hotspot + Mã Phòng 4 số trên màn hình.
+2. **Máy 2 (Bạn bè — bắt Wi-Fi):** Bắt Wi-Fi Hotspot của Máy 1 → Mở game:
+   - Game **tự động dò sóng UDP** và điền sẵn IP + Mã Phòng của Máy 1 (hiện dòng xanh *`✓ Đã tìm thấy Phòng Hotspot`*) → Chỉ cần chọn Tướng rồi bấm **`🔑 VÀO PHÒNG (KHÁCH)`**!
+   - *(Dự phòng nếu điện thoại chặn quảng bá UDP)*: Nhập dãy số IP hiện trên màn hình Máy 1 (ví dụ `192.168.43.1`, không cần `ws://` hay `:9095`) + Mã Phòng 4 số rồi bấm **`🔑 VÀO PHÒNG (KHÁCH)`**.
 
 ---
 

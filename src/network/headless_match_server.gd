@@ -40,7 +40,8 @@ func _exit_tree() -> void:
 func start_server(port: int = 9095) -> Error:
 	stop_server()
 	listen_port = port; _tcp = TCPServer.new()
-	var err: Error = _tcp.listen(listen_port)
+	var err: Error = _tcp.listen(listen_port, "0.0.0.0")
+	if err != OK: err = _tcp.listen(listen_port)
 	if err != OK:
 		_tcp = null; push_error("[HeadlessMatchServer] Listen failed on %d (err=%d)" % [listen_port, err])
 	return err

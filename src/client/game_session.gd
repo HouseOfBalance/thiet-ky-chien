@@ -8,7 +8,7 @@ static var player_commander: int = SimTypes.CommanderId.VAELOR
 static var bot_commander: int = SimTypes.CommanderId.LYRA
 static var bot_difficulty: int = SimTypes.BotDifficulty.NORMAL
 
-static var server_address: String = "ws://127.0.0.1:9095"
+static var server_address: String = ""
 static var room_code: String = "1024"
 static var create_room: bool = true
 static var assigned_team: int = SimTypes.Team.BLUE

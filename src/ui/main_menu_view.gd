@@ -10,7 +10,7 @@ const COLOR_GOLD_BRIGHT: Color = Color(1.0, 0.90, 0.54, 1.0)
 const COLOR_BRONZE: Color = Color(0.48, 0.37, 0.18, 1.0)
 const COLOR_TEXT_MAIN: Color = Color(0.95, 0.92, 0.84, 1.0)
 const COLOR_TEXT_MUTED: Color = Color(0.75, 0.70, 0.58, 1.0)
-const DEFAULT_SERVER_URL: String = "ws://127.0.0.1:9095"
+const DEFAULT_SERVER_URL: String = ""
 const DEFAULT_ROOM_CODE: String = "1024"
 
 const CMD_IDS: PackedInt32Array = [SimTypes.CommanderId.VAELOR, SimTypes.CommanderId.LYRA, SimTypes.CommanderId.ALDRIC]
@@ -30,6 +30,8 @@ var _commander_badges: Array[Label] = []
 var _difficulty_buttons: Array[Button] = []
 var _server_input: LineEdit
 var _room_input: LineEdit
+var _lan_hint_lbl: Label
+var _lan_finder: LanRoomBeacon
 
 func _ready() -> void:
 	if OS.get_cmdline_user_args().has("--server") or OS.get_cmdline_args().has("--server"):
@@ -38,23 +40,18 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if not CMD_IDS.has(GameSession.player_commander): GameSession.player_commander = SimTypes.CommanderId.VAELOR
 	if not DIFF_IDS.has(GameSession.bot_difficulty): GameSession.bot_difficulty = SimTypes.BotDifficulty.NORMAL
-	if GameSession.server_address.strip_edges().is_empty(): GameSession.server_address = DEFAULT_SERVER_URL
 	if GameSession.room_code.strip_edges().is_empty(): GameSession.room_code = DEFAULT_ROOM_CODE
 	_build_ui(); _apply_safe_area(); _refresh_commander_cards(); _refresh_difficulty_buttons()
+	_lan_finder = LanRoomBeacon.new(); add_child(_lan_finder); _lan_finder.room_found.connect(_on_lan_room_found); _lan_finder.start_client_finder()
 	resized.connect(_on_resized)
 
 func _draw() -> void:
-	var vp_rect: Rect2 = Rect2(Vector2.ZERO, get_rect().size)
-	draw_rect(vp_rect, COLOR_BG_DEEP, true)
+	var vp_rect: Rect2 = Rect2(Vector2.ZERO, get_rect().size); draw_rect(vp_rect, COLOR_BG_DEEP, true)
 	var center_top: Vector2 = Vector2(vp_rect.size.x * 0.5, vp_rect.size.y * 0.14)
-	draw_circle(center_top, vp_rect.size.x * 0.42, Color(0.85, 0.62, 0.20, 0.045))
-	draw_circle(center_top, vp_rect.size.x * 0.22, Color(0.95, 0.74, 0.28, 0.055))
-	for gx_i: int in range(1, int(vp_rect.size.x / 64.0) + 1):
-		draw_line(Vector2(float(gx_i) * 64.0, 0.0), Vector2(float(gx_i) * 64.0, vp_rect.size.y), Color(0.85, 0.68, 0.30, 0.025), 1.0)
-	for gy_i: int in range(1, int(vp_rect.size.y / 64.0) + 1):
-		draw_line(Vector2(0.0, float(gy_i) * 64.0), Vector2(vp_rect.size.x, float(gy_i) * 64.0), Color(0.85, 0.68, 0.30, 0.025), 1.0)
-	if vp_rect.size.x > 16.0 and vp_rect.size.y > 16.0:
-		draw_rect(Rect2(Vector2(6.0, 6.0), vp_rect.size - Vector2(12.0, 12.0)), Color(0.62, 0.47, 0.20, 0.36), false, 1.5)
+	draw_circle(center_top, vp_rect.size.x * 0.42, Color(0.85, 0.62, 0.20, 0.045)); draw_circle(center_top, vp_rect.size.x * 0.22, Color(0.95, 0.74, 0.28, 0.055))
+	for gx_i: int in range(1, int(vp_rect.size.x / 64.0) + 1): draw_line(Vector2(float(gx_i) * 64.0, 0.0), Vector2(float(gx_i) * 64.0, vp_rect.size.y), Color(0.85, 0.68, 0.30, 0.025), 1.0)
+	for gy_i: int in range(1, int(vp_rect.size.y / 64.0) + 1): draw_line(Vector2(0.0, float(gy_i) * 64.0), Vector2(vp_rect.size.x, float(gy_i) * 64.0), Color(0.85, 0.68, 0.30, 0.025), 1.0)
+	if vp_rect.size.x > 16.0 and vp_rect.size.y > 16.0: draw_rect(Rect2(Vector2(6.0, 6.0), vp_rect.size - Vector2(12.0, 12.0)), Color(0.62, 0.47, 0.20, 0.36), false, 1.5)
 
 func _build_ui() -> void:
 	_safe_margin = MarginContainer.new(); _safe_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(_safe_margin)
@@ -97,13 +94,14 @@ func _build_modes_column(p_parent: Control) -> void:
 		var d_btn: Button = _make_action_btn(diff_row, DIFF_LABELS[idx], 52.0, 16, Color(0.14, 0.16, 0.22), COLOR_BRONZE, COLOR_TEXT_MAIN, true, _on_difficulty_selected.bind(DIFF_IDS[idx]))
 		d_btn.toggle_mode = true; _difficulty_buttons.append(d_btn)
 	_make_action_btn(bot_vbox, "⚔ BẮT ĐẦU ĐẤU BOT", 58.0, 18, Color(0.12, 0.46, 0.27), Color(0.46, 0.90, 0.56), COLOR_TEXT_MAIN, false, _launch_match.bind(&"vs_bot", "res://scenes/Match1v1.tscn"))
-	var net_vbox: BoxContainer = _make_card_vbox(right_vbox, 1.0, 8, true)
-	_make_label(net_vbox, "🌐 Đấu Online / LAN 1v1", 17, COLOR_GOLD, true)
-	_server_input = _add_input_row(net_vbox, "Server URL:", GameSession.server_address, DEFAULT_SERVER_URL, 0, false)
+	var net_vbox: BoxContainer = _make_card_vbox(right_vbox, 1.0, 6, true)
+	_make_label(net_vbox, "🌐 Chơi Chung Phát Wi-Fi Hotspot / Online 1v1", 17, COLOR_GOLD, true)
+	_lan_hint_lbl = _make_label(net_vbox, "📡 Phát Wi-Fi: bấm TẠO PHÒNG (IP máy này: %s) • Bạn bè bắt Wi-Fi tự thấy phòng!" % LanRoomBeacon.get_primary_hotspot_ip(), 12, Color(0.62, 0.88, 0.98), false)
+	_server_input = _add_input_row(net_vbox, "IP Chủ Phòng:", GameSession.server_address, "Trống = Tự mở Hotspot (hoặc nhập IP, vd: 192.168.43.1)", 0, false)
 	_room_input = _add_input_row(net_vbox, "Mã Phòng 4 Số:", GameSession.room_code, DEFAULT_ROOM_CODE, 4, true)
 	var net_btns: BoxContainer = _make_box(net_vbox, false, 10)
-	_make_action_btn(net_btns, "🌐 TẠO PHÒNG", 54.0, 16, Color(0.14, 0.34, 0.56), Color(0.46, 0.78, 0.98), COLOR_TEXT_MAIN, true, _on_start_online.bind(true))
-	_make_action_btn(net_btns, "🔑 VÀO PHÒNG", 54.0, 16, Color(0.45, 0.29, 0.11), COLOR_GOLD, COLOR_GOLD_BRIGHT, true, _on_start_online.bind(false))
+	_make_action_btn(net_btns, "📡 TẠO PHÒNG (CHỦ)", 52.0, 15, Color(0.14, 0.34, 0.56), Color(0.46, 0.78, 0.98), COLOR_TEXT_MAIN, true, _on_start_online.bind(true))
+	_make_action_btn(net_btns, "🔑 VÀO PHÒNG (KHÁCH)", 52.0, 15, Color(0.45, 0.29, 0.11), COLOR_GOLD, COLOR_GOLD_BRIGHT, true, _on_start_online.bind(false))
 	_make_action_btn(right_vbox, "🧪 Phòng Tập Đông Quân (Battle Sandbox)", 54.0, 16, Color(0.22, 0.17, 0.32), Color(0.72, 0.58, 0.94), COLOR_TEXT_MAIN, false, _launch_match.bind(&"sandbox", "res://scenes/BattleSandbox.tscn"))
 
 func _add_input_row(p_parent: Control, label_text: String, init_val: String, hint: String, max_len: int, numeric: bool) -> LineEdit:
@@ -210,30 +208,36 @@ func _apply_safe_area() -> void:
 	_safe_margin.add_theme_constant_override("margin_top", pad_t); _safe_margin.add_theme_constant_override("margin_bottom", pad_b)
 
 func _sync_online_inputs(_ignored: String = "") -> void:
-	if _server_input != null:
-		var url: String = _server_input.text.strip_edges()
-		GameSession.server_address = DEFAULT_SERVER_URL if url.is_empty() else url
+	if _server_input != null: GameSession.server_address = _server_input.text.strip_edges()
 	if _room_input != null:
 		var code: String = _room_input.text.strip_edges()
 		GameSession.room_code = DEFAULT_ROOM_CODE if code.is_empty() else code
+
+func _on_lan_room_found(host_ip: String, port: int, code: String) -> void:
+	var addr: String = host_ip if port == 9095 else ("%s:%d" % [host_ip, port])
+	if _server_input != null and not _server_input.has_focus() and _server_input.text.strip_edges().is_empty(): _server_input.text = addr
+	if _room_input != null and not _room_input.has_focus(): _room_input.text = code
+	if _lan_hint_lbl != null:
+		_lan_hint_lbl.text = "✓ Đã tìm thấy Phòng Hotspot #%s tại %s — Bấm VÀO PHÒNG ngay!" % [code, addr]
+		_lan_hint_lbl.add_theme_color_override("font_color", Color(0.46, 0.98, 0.64))
 
 func _on_resized() -> void:
 	_apply_safe_area(); queue_redraw()
 
 func _on_commander_selected(cmd_id: int) -> void:
-	GameSession.player_commander = cmd_id
-	GameSession.bot_commander = (cmd_id + 1) % CMD_IDS.size()
-	_refresh_commander_cards(); _vibrate_tap()
+	GameSession.player_commander = cmd_id; GameSession.bot_commander = (cmd_id + 1) % CMD_IDS.size(); _refresh_commander_cards(); _vibrate_tap()
 
 func _on_difficulty_selected(diff_id: int) -> void:
-	GameSession.bot_difficulty = diff_id
-	_refresh_difficulty_buttons(); _vibrate_tap()
+	GameSession.bot_difficulty = diff_id; _refresh_difficulty_buttons(); _vibrate_tap()
 
 func _on_start_online(is_create: bool) -> void:
 	GameSession.create_room = is_create
+	if is_create and _server_input != null and not _server_input.text.strip_edges().begins_with("ws://") and not _server_input.text.strip_edges().begins_with("wss://"):
+		_server_input.text = ""
 	_launch_match(&"online_1v1", "res://scenes/Match1v1.tscn")
 
 func _launch_match(mode: StringName, scene_path: String) -> void:
+	if _lan_finder != null: _lan_finder.stop_beacon()
 	_sync_online_inputs(); GameSession.match_mode = mode; _vibrate_tap()
 	var err: Error = get_tree().change_scene_to_file(scene_path)
 	if err != OK: push_error("MainMenuView: Không thể mở scene %s (err=%d)" % [scene_path, err])

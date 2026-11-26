@@ -21,6 +21,7 @@ enum Phase {
 var server: HeadlessMatchServer = null
 var client_blue: OnlineMatchClient = null
 var client_red: OnlineMatchClient = null
+var finder_beacon: LanRoomBeacon = null
 var world_blue: SimulationWorld = null
 var world_red: SimulationWorld = null
 
@@ -31,18 +32,26 @@ var _blue_waiting: bool = false
 var _blue_started: bool = false
 var _red_started: bool = false
 var _blue_reconnected: bool = false
+var _beacon_discovered: bool = false
 var _moved_squad_id: int = -1
 var _initial_squad_pos: Vector2 = Vector2.ZERO
 var _pre_drop_tick: int = 0
 
 func _initialize() -> void:
-	server = HeadlessMatchServer.new()
-	server.auto_listen_on_ready = false
-	root.add_child(server)
-	var listen_err: Error = server.start_server(SERVER_PORT)
-	if listen_err != OK:
-		_fail("server.start_server(%d) failed with err=%d" % [SERVER_PORT, int(listen_err)])
+	if LanRoomBeacon.normalize_ws_url("192.168.43.1") != "ws://192.168.43.1:9095":
+		_fail("LanRoomBeacon.normalize_ws_url failed for bare IP")
 		return
+	server = LanRoomBeacon.start_embedded_host(root, ROOM_CODE, SERVER_PORT)
+	if server == null or not server.is_listening():
+		_fail("LanRoomBeacon.start_embedded_host(%d) failed" % SERVER_PORT)
+		return
+	finder_beacon = LanRoomBeacon.new()
+	root.add_child(finder_beacon)
+	finder_beacon.room_found.connect(func(_ip: String, port: int, code: String) -> void:
+		if port == SERVER_PORT and code == ROOM_CODE:
+			_beacon_discovered = true
+	)
+	finder_beacon.start_client_finder()
 	world_blue = SimulationWorld.new()
 	world_red = SimulationWorld.new()
 	client_blue = OnlineMatchClient.new()
@@ -55,7 +64,7 @@ func _initialize() -> void:
 	client_blue.reconnected_synced.connect(_on_blue_reconnected_synced)
 	client_blue.network_error.connect(_on_network_error)
 	client_red.network_error.connect(_on_network_error)
-	var blue_err: Error = client_blue.connect_and_enter_room(SERVER_URL, ROOM_CODE, true, SimTypes.CommanderId.VAELOR, world_blue)
+	var blue_err: Error = client_blue.connect_and_enter_room("127.0.0.1:%d" % SERVER_PORT, ROOM_CODE, true, SimTypes.CommanderId.VAELOR, world_blue)
 	if blue_err != OK:
 		_fail("client_blue.connect_and_enter_room failed with err=%d" % int(blue_err))
 
@@ -116,11 +125,14 @@ func _process(delta: float) -> bool:
 				if not _has_alive_building(world_blue, SimTypes.Team.BLUE, EconomyTypes.BuildingType.BARRACKS, BUILD_SOCKET_ID):
 					_fail("world_blue failed to restore Blue Barracks on socket 2 after OP_FULL_SNAPSHOT")
 					return false
+				if not _beacon_discovered:
+					_fail("LanRoomBeacon client finder did not discover embedded host room")
+					return false
 				if not _verify_fog_filtering():
 					return false
 				_phase = Phase.DONE
 				_cleanup()
-				print("[PASS] test_online_headless_m3 SERVER 12HZ + FOG FILTER + RECONNECT PASSED")
+				print("[PASS] test_online_headless_m3 HOTSPOT BEACON + SERVER 12HZ + FOG FILTER + RECONNECT PASSED")
 				quit(0)
 	return false
 
@@ -201,6 +213,12 @@ func _cleanup() -> void:
 			c.free()
 	client_blue = null
 	client_red = null
+	if finder_beacon != null:
+		finder_beacon.stop_beacon()
+		if finder_beacon.get_parent() != null:
+			finder_beacon.get_parent().remove_child(finder_beacon)
+		finder_beacon.free()
+		finder_beacon = null
 	if server != null:
 		server.stop_server()
 		if server.get_parent() != null:

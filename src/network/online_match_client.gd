@@ -43,7 +43,10 @@ func _exit_tree() -> void:
 
 func connect_and_enter_room(url: String, p_room_code: String, p_create: bool, p_commander_id: int, p_world: SimulationWorld) -> Error:
 	disconnect_cleanly()
-	server_url = url.strip_edges() if not url.strip_edges().is_empty() else GameSession.server_address
+	var raw_url: String = url.strip_edges() if not url.strip_edges().is_empty() else GameSession.server_address.strip_edges()
+	if raw_url.is_empty() and not p_create:
+		raw_url = LanRoomBeacon.guess_hotspot_gateway_ip()
+	server_url = LanRoomBeacon.normalize_ws_url(raw_url)
 	room_code = p_room_code.strip_edges() if not p_room_code.strip_edges().is_empty() else GameSession.room_code
 	create_mode = p_create; commander_id = p_commander_id; target_world = p_world
 	intentionally_closed = false; is_reconnecting = false; _awaiting_reconnect_sync = false

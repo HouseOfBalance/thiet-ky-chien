@@ -18,7 +18,7 @@ const RED_KEEP_FOCUS: Vector2 = Vector2(2460.0, 840.0)
 @onready var squad_bar_hud: SquadBarHUD = $HUDLayer/SquadBarHUD as SquadBarHUD; @onready var match_hud: MatchHUD = $HUDLayer/MatchHUD as MatchHUD
 @onready var socket_radial_menu: SocketRadialMenu = $HUDLayer/SocketRadialMenu as SocketRadialMenu; @onready var sandbox_debug_hud: SandboxDebugHUD = $HUDLayer/SandboxDebugHUD as SandboxDebugHUD
 
-var world: SimulationWorld; var bot_ai: StrategicBotAI
+var world: SimulationWorld; var bot_ai: StrategicBotAI; var _local_server: HeadlessMatchServer = null
 var player_team: int = SimTypes.Team.BLUE; var is_online: bool = false
 var _sim_accum: float = 0.0; var _dust_accum: float = 0.0; var _end_delay: float = 0.0
 var _spawn_serial: int = 0; var _suppress_ground_order: bool = false; var _ending_match: bool = false
@@ -35,8 +35,10 @@ func _ready() -> void:
 	squad_bar_hud.setup(); match_hud.setup(); socket_radial_menu.setup(); sandbox_debug_hud.setup(); sandbox_debug_hud.set_expanded(false)
 	_bind_signals(); _enforce_fog_unit_visibility()
 	if is_online:
-		bot_ai.enabled = false
-		var _err: Error = online_client.connect_and_enter_room(GameSession.server_address, GameSession.room_code, GameSession.create_room, GameSession.player_commander, world)
+		bot_ai.enabled = false; var connect_url: String = GameSession.server_address
+		if GameSession.create_room and LanRoomBeacon.is_local_host_url(connect_url):
+			_local_server = LanRoomBeacon.start_embedded_host(self, GameSession.room_code, 9095); connect_url = "ws://127.0.0.1:9095"
+		var _err: Error = online_client.connect_and_enter_room(connect_url, GameSession.room_code, GameSession.create_room, GameSession.player_commander, world)
 	else:
 		bot_ai.setup(GameSession.bot_difficulty); gesture_controller.select_all_player_squads()
 		match_hud.show_banner_toast("⚔ Khai chiến! Phá hủy Thành Chính đối phương!")
@@ -56,8 +58,7 @@ func _process(delta: float) -> void:
 	else:
 		_end_delay -= dt
 		if _end_delay <= 0.0:
-			if is_online: online_client.disconnect_cleanly()
-			var _err: Error = get_tree().change_scene_to_file("res://scenes/MatchResult.tscn"); return
+			_shutdown_online(); var _err: Error = get_tree().change_scene_to_file("res://scenes/MatchResult.tscn"); return
 	_emit_gallop_dust(dt); gesture_controller.prune_dead_squads()
 	var sel: PackedInt32Array = gesture_controller.get_selected_squads()
 	order_feedback_vfx.set_selected_squads(sel); order_feedback_vfx.set_order_anchor(gesture_controller.has_order_anchor, gesture_controller.last_order_anchor)
@@ -66,7 +67,8 @@ func _process(delta: float) -> void:
 	projectile_pool.sync_projectiles(alpha, dt); vfx_pool.tick_pool(dt); fog_renderer.update_from_fog_grid(world.fog)
 	floating_damage_pool.tick_pool(dt); order_feedback_vfx.tick_feedback(dt)
 	squad_bar_hud.sync_hud(world, player_team, sel); sandbox_debug_hud.update_metrics(world.get_team_alive_count(SimTypes.Team.BLUE), world.get_team_alive_count(SimTypes.Team.RED), world.last_step_usec)
-	match_hud.sync_match_hud(world, player_team, gesture_controller.skill_aim_active, online_client.get_status_text() if is_online else "")
+	var net_txt: String = ("📡 IP: %s · %s" % [LanRoomBeacon.get_primary_hotspot_ip(), online_client.get_status_text()]) if _local_server != null else (online_client.get_status_text() if is_online else "")
+	match_hud.sync_match_hud(world, player_team, gesture_controller.skill_aim_active, net_txt)
 
 func _bind_signals() -> void:
 	var ev: SimEvents = world.events
@@ -84,7 +86,7 @@ func _bind_signals() -> void:
 	match_hud.commander_skill_pressed.connect(_on_commander_skill_pressed); match_hud.exit_menu_pressed.connect(_on_exit_menu_pressed)
 	match_hud.jump_home_pressed.connect(func() -> void: touch_camera.focus_on(BLUE_KEEP_FOCUS if player_team == SimTypes.Team.BLUE else RED_KEEP_FOCUS))
 	socket_radial_menu.build_selected.connect(_on_build_selected); socket_radial_menu.train_selected.connect(_on_train_selected); socket_radial_menu.age_up_selected.connect(_on_age_up_selected)
-	online_client.room_waiting.connect(func(code: String, t: int) -> void: _apply_player_team(t, "🌐 Mã phòng %s — Đang chờ đối thủ..." % code))
+	online_client.room_waiting.connect(func(code: String, t: int) -> void: _apply_player_team(t, ("📡 Chủ phòng Hotspot • IP: %s • Mã: %s" % [LanRoomBeacon.get_primary_hotspot_ip(), code]) if _local_server != null else ("🌐 Mã phòng %s — Đang chờ đối thủ..." % code)))
 	online_client.match_started.connect(_on_online_match_started); online_client.reconnected_synced.connect(_on_reconnected)
 	online_client.connection_lost_retrying.connect(func() -> void: match_hud.show_banner_toast("⚠ Mất mạng — Đang tự kết nối lại...", Color(1.0, 0.72, 0.28)))
 	online_client.network_error.connect(func(msg: String) -> void: match_hud.show_banner_toast("Lỗi mạng: " + msg, Color(1.0, 0.38, 0.36)))
@@ -184,12 +186,13 @@ func _on_online_match_started(team: int) -> void:
 func _on_reconnected(_tick: int) -> void:
 	fog_renderer.update_from_fog_grid(world.fog, true); match_hud.show_banner_toast("✓ Đã đồng bộ lại trận đấu!", Color(0.42, 0.96, 0.64))
 func _on_exit_menu_pressed() -> void:
+	_shutdown_online(); var _err: Error = get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+func _shutdown_online() -> void:
 	if is_online: online_client.disconnect_cleanly()
-	var _err: Error = get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+	if _local_server != null: _local_server.stop_server(); _local_server.queue_free(); _local_server = null
 func _on_debug_spawn_squad(team: int, role: int) -> void:
 	if not is_online:
-		_spawn_serial += 1
-		var p: Vector2 = Vector2(520.0 if team == SimTypes.Team.BLUE else 2360.0, 420.0 + float(_spawn_serial % 6) * 140.0)
+		_spawn_serial += 1; var p: Vector2 = Vector2(520.0 if team == SimTypes.Team.BLUE else 2360.0, 420.0 + float(_spawn_serial % 6) * 140.0)
 		if world.spawn_squad(team, role, p, Vector2.RIGHT if team == SimTypes.Team.BLUE else Vector2.LEFT) >= 0: sfx_synthesizer.play_order_confirm(false)
 func _on_debug_reset() -> void:
 	if not is_online:
@@ -201,11 +204,7 @@ func _on_match_ended(winner_team: int, reason: String) -> void:
 	var b_ec: EconomyTypes.TeamEconomy = world.economy.get_econ(SimTypes.Team.BLUE) if world.economy != null else null
 	var r_ec: EconomyTypes.TeamEconomy = world.economy.get_econ(SimTypes.Team.RED) if world.economy != null else null
 	var clean_reason: String = reason if not reason.is_empty() else "Phá hủy Thành Chính đối phương"
-	GameSession.last_result = {
-		"winner_team": winner_team, "player_team": player_team, "reason": clean_reason, "duration_sec": world.sim_time, "player_commander": GameSession.player_commander,
-		"blue_units_trained": b_ec.units_trained if b_ec != null else 0, "blue_units_killed": b_ec.units_killed if b_ec != null else 0, "blue_gold": roundi(b_ec.total_gold_gathered) if b_ec != null else 0, "blue_buildings_razed": b_ec.buildings_destroyed if b_ec != null else 0,
-		"red_units_trained": r_ec.units_trained if r_ec != null else 0, "red_units_killed": r_ec.units_killed if r_ec != null else 0, "red_gold": roundi(r_ec.total_gold_gathered) if r_ec != null else 0, "red_buildings_razed": r_ec.buildings_destroyed if r_ec != null else 0,
-	}
+	GameSession.last_result = {"winner_team": winner_team, "player_team": player_team, "reason": clean_reason, "duration_sec": world.sim_time, "player_commander": GameSession.player_commander, "blue_units_trained": b_ec.units_trained if b_ec != null else 0, "blue_units_killed": b_ec.units_killed if b_ec != null else 0, "blue_gold": roundi(b_ec.total_gold_gathered) if b_ec != null else 0, "blue_buildings_razed": b_ec.buildings_destroyed if b_ec != null else 0, "red_units_trained": r_ec.units_trained if r_ec != null else 0, "red_units_killed": r_ec.units_killed if r_ec != null else 0, "red_gold": roundi(r_ec.total_gold_gathered) if r_ec != null else 0, "red_buildings_razed": r_ec.buildings_destroyed if r_ec != null else 0}
 	var won: bool = (winner_team == player_team)
 	match_hud.show_banner_toast(("🏆 CHIẾN THẮNG! " if won else "💥 THẤT BẠI! ") + clean_reason, Color(1.0, 0.86, 0.28) if won else Color(1.0, 0.34, 0.34))
 
